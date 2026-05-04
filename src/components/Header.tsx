@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ShoppingBag, Flame } from "lucide-react";
+import { ShoppingBag, Flame, LayoutDashboard } from "lucide-react";
 import { useCart, useMounted } from "@/lib/cart-store";
 
 export function Header() {
@@ -20,6 +20,15 @@ export function Header() {
           </span>
         </Link>
 
+        <div className="flex items-center gap-2">
+        <Link
+          to="/admin"
+          className="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary hover:bg-accent transition-colors"
+          title="Panel admin (demo)"
+        >
+          <LayoutDashboard className="w-5 h-5" />
+          <span className="text-sm font-semibold hidden sm:inline">Admin</span>
+        </Link>
         <Link
           to="/cart"
           className="relative flex items-center gap-2 px-4 py-2 rounded-full bg-secondary hover:bg-accent transition-colors"
@@ -32,6 +41,7 @@ export function Header() {
             </span>
           )}
         </Link>
+        </div>
       </div>
     </header>
   );
