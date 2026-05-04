@@ -41,6 +41,7 @@ export function Header() {
             </span>
           )}
         </Link>
+        </div>
       </div>
     </header>
   );
