@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useAuth } from "@/lib/use-auth";
 import {
   Bell, ChefHat, Bike, Megaphone, BarChart3, UtensilsCrossed,
   Phone, MessageCircle, MapPin, Clock, Plus, Power, AlertTriangle,
@@ -34,9 +35,24 @@ function timeAgo(iso: string) {
 }
 
 function AdminPage() {
+  const { loading, user, hasRole } = useAuth();
   const [orders, setOrders] = useState<AdminOrder[]>(MOCK_ORDERS);
   const [saturated, setSaturated] = useState(false);
   const [storeOpen, setStoreOpen] = useState(true);
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Cargando…</div>;
+  if (!user) return <Navigate to="/auth" />;
+  if (!hasRole("super_admin") && !hasRole("admin") && !hasRole("gerente")) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-6 text-center">
+        <div>
+          <h1 className="font-display text-3xl mb-2">Sin acceso</h1>
+          <p className="text-muted-foreground text-sm">Tu cuenta no tiene permisos de administrador.</p>
+        </div>
+      </div>
+    );
+  }
+
 
   const advance = (id: string) =>
     setOrders((s) =>
