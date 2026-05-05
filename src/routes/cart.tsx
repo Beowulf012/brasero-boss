@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Trash2, ShoppingBag, Flame } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart, useMounted, cartStore, calcLinePrice } from "@/lib/cart-store";
+import { useAuth } from "@/lib/use-auth";
 import { formatSoles } from "@/data/menu";
 
 export const Route = createFileRoute("/cart")({
@@ -19,6 +20,8 @@ const DELIVERY_FEE = 6;
 function CartPage() {
   const { items, total } = useCart();
   const mounted = useMounted();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const grand = total + (items.length > 0 ? DELIVERY_FEE : 0);
 
   if (!mounted) return null;
@@ -136,19 +139,23 @@ function CartPage() {
         <div className="max-w-2xl mx-auto">
           <button
             type="button"
-            onClick={() =>
-              alert(
-                "Próxima fase: registro con WhatsApp + dirección + confirmación con ventana de cancelación de 15 segundos."
-              )
-            }
+            onClick={() => {
+              if (!user) {
+                navigate({ to: "/auth" });
+                return;
+              }
+              alert("Próxima fase: dirección + método de pago + confirmación.");
+            }}
             className="w-full bg-gold-gradient text-background font-bold text-lg py-4 rounded-full shadow-gold hover:scale-[1.01] active:scale-[0.99] transition-transform flex items-center justify-center gap-2"
           >
             <Flame className="w-5 h-5" />
-            REALIZAR PEDIDO · {formatSoles(grand)}
+            {user ? "REALIZAR PEDIDO" : "INICIA SESIÓN PARA PEDIR"} · {formatSoles(grand)}
           </button>
-          <p className="text-center text-xs text-muted-foreground mt-2">
-            Para confirmar tu pedido necesitarás iniciar sesión
-          </p>
+          {!user && (
+            <p className="text-center text-xs text-muted-foreground mt-2">
+              Necesitas una cuenta para confirmar el pedido
+            </p>
+          )}
         </div>
       </div>
     </main>

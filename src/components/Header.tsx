@@ -1,14 +1,28 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-import { ShoppingBag, Flame, LayoutDashboard } from "lucide-react";
+import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import { ShoppingBag, Flame, LayoutDashboard, LogIn, LogOut } from "lucide-react";
 import { useCart, useMounted } from "@/lib/cart-store";
+import { useAuth } from "@/lib/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export function Header() {
   const { count } = useCart();
   const mounted = useMounted();
   const { location } = useRouterState();
+  const { user, hasRole } = useAuth();
+  const navigate = useNavigate();
   const onWelcome = location.pathname === "/";
+  const onAuth = location.pathname === "/auth";
 
-  if (onWelcome) return null;
+  if (onWelcome || onAuth) return null;
+
+  const isAdmin = hasRole("super_admin") || hasRole("admin") || hasRole("gerente");
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    toast.success("Sesión cerrada");
+    navigate({ to: "/menu" });
+  };
 
   return (
     <header className="sticky top-0 z-40 backdrop-blur-xl bg-background/80 border-b border-border/50">
@@ -21,26 +35,48 @@ export function Header() {
         </Link>
 
         <div className="flex items-center gap-2">
-        <Link
-          to="/admin"
-          className="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary hover:bg-accent transition-colors"
-          title="Panel admin (demo)"
-        >
-          <LayoutDashboard className="w-5 h-5" />
-          <span className="text-sm font-semibold hidden sm:inline">Admin</span>
-        </Link>
-        <Link
-          to="/cart"
-          className="relative flex items-center gap-2 px-4 py-2 rounded-full bg-secondary hover:bg-accent transition-colors"
-        >
-          <ShoppingBag className="w-5 h-5" />
-          <span className="text-sm font-semibold hidden sm:inline">Mi pedido</span>
-          {mounted && count > 0 && (
-            <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-gold">
-              {count}
-            </span>
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary hover:bg-accent transition-colors"
+              title="Panel admin"
+            >
+              <LayoutDashboard className="w-5 h-5" />
+              <span className="text-sm font-semibold hidden sm:inline">Admin</span>
+            </Link>
           )}
-        </Link>
+
+          {user ? (
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary hover:bg-accent transition-colors"
+              title="Cerrar sesión"
+            >
+              <LogOut className="w-5 h-5" />
+              <span className="text-sm font-semibold hidden sm:inline">Salir</span>
+            </button>
+          ) : (
+            <Link
+              to="/auth"
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary hover:bg-accent transition-colors"
+            >
+              <LogIn className="w-5 h-5" />
+              <span className="text-sm font-semibold hidden sm:inline">Entrar</span>
+            </Link>
+          )}
+
+          <Link
+            to="/cart"
+            className="relative flex items-center gap-2 px-4 py-2 rounded-full bg-secondary hover:bg-accent transition-colors"
+          >
+            <ShoppingBag className="w-5 h-5" />
+            <span className="text-sm font-semibold hidden sm:inline">Mi pedido</span>
+            {mounted && count > 0 && (
+              <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-gold">
+                {count}
+              </span>
+            )}
+          </Link>
         </div>
       </div>
     </header>
