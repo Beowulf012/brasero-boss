@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useAuth } from "@/lib/use-auth";
 import {
   Bell, ChefHat, Bike, Megaphone, BarChart3, UtensilsCrossed,
   Phone, MessageCircle, MapPin, Clock, Plus, Power, AlertTriangle,
