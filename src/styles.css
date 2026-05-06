@@ -35,6 +35,10 @@
   --color-ember: var(--ember);
   --color-gold: var(--gold);
   --color-gold-glow: var(--gold-glow);
+  --color-status-success: var(--status-success);
+  --color-status-warning: var(--status-warning);
+  --color-success-soft: var(--success-soft);
+  --color-warning-soft: var(--warning-soft);
 
   --font-display: "Bebas Neue", "Impact", sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
@@ -76,6 +80,11 @@
   --ember: oklch(0.52 0.21 27);
   --destructive: oklch(0.52 0.21 27);
   --destructive-foreground: oklch(0.98 0.01 80);
+
+  --status-success: oklch(0.72 0.16 150);
+  --status-warning: oklch(0.78 0.15 62);
+  --success-soft: oklch(0.72 0.16 150 / 0.16);
+  --warning-soft: oklch(0.78 0.15 62 / 0.18);
 
   --border: oklch(0.24 0.015 40);
   --input: oklch(0.20 0.015 40);

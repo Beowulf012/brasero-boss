@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductSheet } from "@/components/ProductSheet";
 import { WeekBurgerBanner } from "@/components/WeekBurgerBanner";
 import { PRODUCTS, type Product, type Allergen } from "@/data/menu";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/menu")({
   head: () => ({
@@ -26,14 +27,40 @@ function MenuPage() {
   const [active, setActive] = useState<Product | null>(null);
   const [query, setQuery] = useState("");
   const [excludeAllergens, setExcludeAllergens] = useState<Allergen[]>([]);
+  const [products, setProducts] = useState<Product[]>(PRODUCTS);
+
+  useEffect(() => {
+    supabase
+      .from("products")
+      .select("id,name,description,price,image_url,kind,is_available,is_burger_of_week,allergens,menu_categories(slug)")
+      .order("sort_order")
+      .then(({ data }) => {
+        if (!data?.length) return;
+        const mapped = data.map((p) => ({
+          id: p.id,
+          name: p.name,
+          description: p.description,
+          price: Number(p.price),
+          image: p.image_url || PRODUCTS[0].image,
+          category: p.is_burger_of_week ? "semana" : ((p.menu_categories as { slug?: string } | null)?.slug || (p.kind === "combo" ? "combos" : "hamburguesas")),
+          available: p.is_available,
+          allergens: (p.allergens ?? []) as Allergen[],
+          ingredients: [],
+          toppings: [],
+        })) satisfies Product[];
+        setProducts(mapped);
+      });
+  }, []);
 
   const filtered = useMemo(() => {
-    return PRODUCTS.filter((p) => p.category !== "semana").filter((p) => {
+    return products.filter((p) => p.category !== "semana").filter((p) => {
       const matchQ = p.name.toLowerCase().includes(query.toLowerCase());
       const matchA = excludeAllergens.every((a) => !p.allergens.includes(a));
       return matchQ && matchA;
     });
-  }, [query, excludeAllergens]);
+  }, [products, query, excludeAllergens]);
+
+  const weekProduct = products.find((p) => p.category === "semana");
 
   return (
     <main className="bg-fire-gradient min-h-screen pb-16">
@@ -52,9 +79,11 @@ function MenuPage() {
         </div>
 
         {/* Burger of the week */}
-        <div className="mb-10">
-          <WeekBurgerBanner onSelect={() => setActive(PRODUCTS.find((p) => p.category === "semana")!)} />
-        </div>
+        {weekProduct && (
+          <div className="mb-10">
+            <WeekBurgerBanner product={weekProduct} onSelect={() => setActive(weekProduct)} />
+          </div>
+        )}
 
         {/* Search + filters */}
         <div className="mb-6 space-y-3">

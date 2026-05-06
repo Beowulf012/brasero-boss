@@ -72,13 +72,12 @@ export function Welcome() {
           >
             VER MENÚ
           </Link>
-          <button
-            type="button"
+          <Link
+            to="/auth"
             className="block w-full border border-border text-foreground/80 py-3 rounded-xl hover:bg-secondary transition-colors text-sm tracking-wide"
-            onClick={() => alert("Próximamente: registro con WhatsApp + Google")}
           >
             INICIAR SESIÓN / REGISTRARSE
-          </button>
+          </Link>
         </motion.div>
       </div>
     </main>

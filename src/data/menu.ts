@@ -22,7 +22,7 @@ export type Product = {
   description: string;
   price: number;
   image: string;
-  category: "hamburguesas" | "combos" | "semana";
+  category: "hamburguesas" | "combos" | "semana" | "bebidas" | string;
   available: boolean;
   spicy?: boolean;
   proteinExtra?: boolean;
