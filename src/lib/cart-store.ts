@@ -14,6 +14,7 @@ export type CartItem = {
 };
 
 const STORAGE_KEY = "tres-braseros-cart-v1";
+const EMPTY_CART: CartItem[] = [];
 
 let state: CartItem[] = [];
 const listeners = new Set<() => void>();
@@ -46,7 +47,7 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 const getSnapshot = () => state;
-const getServerSnapshot = (): CartItem[] => [];
+const getServerSnapshot = () => EMPTY_CART;
 
 export const cartStore = {
   add(item: Omit<CartItem, "lineId">) {
