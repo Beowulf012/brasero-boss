@@ -1,5 +1,5 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   BarChart3,
@@ -289,7 +289,7 @@ function AdminPage() {
   );
 }
 
-function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function Kpi({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
     <Card className="bg-card border-border">
       <CardContent className="p-4">
@@ -300,7 +300,7 @@ function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; val
   );
 }
 
-function TabTrigger({ value, icon, label, badge }: { value: string; icon: React.ReactNode; label: string; badge?: number }) {
+function TabTrigger({ value, icon, label, badge }: { value: string; icon: ReactNode; label: string; badge?: number }) {
   return (
     <TabsTrigger value={value} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-2 relative">
       {icon}<span className="hidden sm:inline">{label}</span>
