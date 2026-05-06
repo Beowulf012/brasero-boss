@@ -1,11 +1,10 @@
 import { motion } from "framer-motion";
 import { Flame } from "lucide-react";
-import { Link } from "@tanstack/react-router";
-import { BURGER_OF_THE_WEEK, WEEK_AVAILABLE } from "@/data/menu";
+import { BURGER_OF_THE_WEEK, WEEK_AVAILABLE, type Product } from "@/data/menu";
 
-type Props = { onSelect: () => void };
+type Props = { onSelect: () => void; product?: Product };
 
-export function WeekBurgerBanner({ onSelect }: Props) {
+export function WeekBurgerBanner({ onSelect, product }: Props) {
   if (!WEEK_AVAILABLE) {
     return (
       <div className="rounded-2xl border border-dashed border-border p-6 bg-card/50 text-center">
@@ -16,7 +15,7 @@ export function WeekBurgerBanner({ onSelect }: Props) {
     );
   }
 
-  const p = BURGER_OF_THE_WEEK;
+  const p = product ?? BURGER_OF_THE_WEEK;
 
   return (
     <motion.button
