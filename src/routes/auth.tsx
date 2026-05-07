@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { Flame } from "lucide-react";
+import { Flame, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,9 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-function AuthPage() {
+type AuthVariant = "cliente" | "personal";
+
+function AuthPage({ variant = "cliente" }: { variant?: AuthVariant }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
@@ -22,15 +24,21 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/menu" });
+      if (data.session) navigate({ to: variant === "personal" ? "/admin" : "/menu" });
     });
-  }, [navigate]);
+  }, [navigate, variant]);
+
+  const isStaffAccess = variant === "personal";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
       if (mode === "signup") {
+        if (isStaffAccess) {
+          toast.error("Las cuentas de personal se crean desde el panel administrativo.");
+          return;
+        }
         const { error } = await supabase.auth.signUp({
           email,
           password,
@@ -46,7 +54,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast.success("Sesión iniciada");
-        navigate({ to: "/menu" });
+        navigate({ to: isStaffAccess ? "/admin" : "/menu" });
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Error de autenticación");
@@ -57,7 +65,8 @@ function AuthPage() {
 
   const handleGoogle = async () => {
     const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/menu`,
+      redirect_uri: `${window.location.origin}${isStaffAccess ? "/admin" : "/menu"}`,
+      extraParams: { prompt: "select_account" },
     });
     if (result.error) toast.error(result.error.message);
   };
@@ -73,20 +82,28 @@ function AuthPage() {
         </Link>
 
         <div className="bg-card border border-border rounded-2xl p-6 shadow-xl">
-          <div className="flex gap-2 mb-6 p-1 bg-secondary rounded-full">
-            <button
-              onClick={() => setMode("login")}
-              className={`flex-1 py-2 rounded-full text-sm font-semibold transition ${mode === "login" ? "bg-primary text-primary-foreground" : ""}`}
-            >
-              Iniciar sesión
-            </button>
-            <button
-              onClick={() => setMode("signup")}
-              className={`flex-1 py-2 rounded-full text-sm font-semibold transition ${mode === "signup" ? "bg-primary text-primary-foreground" : ""}`}
-            >
-              Crear cuenta
-            </button>
-          </div>
+          {isStaffAccess ? (
+            <div className="mb-6 rounded-xl border border-primary/30 bg-primary/10 p-4 text-center">
+              <Shield className="mx-auto mb-2 h-6 w-6 text-primary" />
+              <h1 className="font-display text-3xl tracking-wide">ACCESO A PERSONAL</h1>
+              <p className="mt-1 text-xs text-muted-foreground">Administrador general, administrativos y repartidores.</p>
+            </div>
+          ) : (
+            <div className="flex gap-2 mb-6 p-1 bg-secondary rounded-full">
+              <button
+                onClick={() => setMode("login")}
+                className={`flex-1 py-2 rounded-full text-sm font-semibold transition ${mode === "login" ? "bg-primary text-primary-foreground" : ""}`}
+              >
+                Iniciar sesión
+              </button>
+              <button
+                onClick={() => setMode("signup")}
+                className={`flex-1 py-2 rounded-full text-sm font-semibold transition ${mode === "signup" ? "bg-primary text-primary-foreground" : ""}`}
+              >
+                Crear cuenta
+              </button>
+            </div>
+          )}
 
           <Button onClick={handleGoogle} variant="outline" className="w-full mb-4" type="button">
             <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
@@ -104,7 +121,7 @@ function AuthPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === "signup" && (
+            {mode === "signup" && !isStaffAccess && (
               <div>
                 <Label htmlFor="name">Nombre completo</Label>
                 <Input id="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
@@ -124,7 +141,9 @@ function AuthPage() {
           </form>
 
           <p className="text-xs text-muted-foreground text-center mt-4">
-            Puedes navegar el menú sin cuenta. Solo necesitas registrarte para hacer un pedido.
+            {isStaffAccess
+              ? "Usa el usuario y clave asignados desde el panel administrativo."
+              : "Puedes navegar el menú sin cuenta. Solo necesitas registrarte para hacer un pedido."}
           </p>
         </div>
       </div>
