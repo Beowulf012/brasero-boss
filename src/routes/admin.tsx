@@ -633,14 +633,17 @@ function CouponsAdmin({ userId }: { userId: string }) {
 function StaffAdmin({ ownerEmail }: { ownerEmail: string }) {
   const [stores, setStores] = useState<Store[]>([]);
   const [staff, setStaff] = useState<StaffRow[]>([]);
-  const [form, setForm] = useState({ full_name: "", dni: "", phone: "", employee_number: "", photo_url: "", role: "repartidor" as AppRole, store_id: "", permissions: "tomar_pedidos,ver_ruta,contactar_cliente", can_take_orders: true });
+  const createStaff = useServerFn(createStaffAccount);
+  const updateStaff = useServerFn(updateStaffAccess);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({ full_name: "", dni: "", phone: "", employee_number: "", photo_url: "", login_email: "", password: "", role: "repartidor" as AppRole, store_id: "", permissions: "tomar_pedidos,ver_ruta,contactar_cliente", can_take_orders: true });
 
   useEffect(() => { void loadStaff(); }, []);
 
   async function loadStaff() {
     const [s, st] = await Promise.all([
       supabase.from("stores").select("id,name,phone,address,city,country,currency,is_active,is_open,delivery_area").order("created_at"),
-      supabase.from("staff_members").select("id,user_id,store_id,employee_number,dni,full_name,phone,photo_url,role,permissions,status,can_take_orders").order("created_at", { ascending: false }),
+      supabase.from("staff_members").select("id,user_id,store_id,login_email,auth_login_enabled,employee_number,dni,full_name,phone,photo_url,role,permissions,status,can_take_orders").order("created_at", { ascending: false }),
     ]);
     if (s.error || st.error) return toast.error(s.error?.message || st.error?.message || "No se pudo cargar personal");
     setStores((s.data ?? []) as Store[]);
@@ -649,22 +652,29 @@ function StaffAdmin({ ownerEmail }: { ownerEmail: string }) {
   }
 
   async function saveStaff() {
-    if (!form.full_name.trim() || !form.dni.trim() || !form.phone.trim() || !form.employee_number.trim()) return toast.error("Completa nombre, DNI, móvil y número de trabajador.");
-    const { error } = await supabase.from("staff_members").insert({
-      full_name: form.full_name.trim(),
-      dni: form.dni.trim(),
-      phone: form.phone.trim(),
-      employee_number: form.employee_number.trim(),
-      photo_url: form.photo_url.trim() || null,
-      role: form.role,
-      store_id: form.store_id || null,
-      permissions: form.permissions.split(",").map((p) => p.trim()).filter(Boolean),
-      can_take_orders: form.can_take_orders,
-    });
-    if (error) return toast.error(error.message);
-    toast.success("Personal registrado");
-    setForm((f) => ({ ...f, full_name: "", dni: "", phone: "", employee_number: "", photo_url: "" }));
-    await loadStaff();
+    if (!form.full_name.trim() || !form.dni.trim() || !form.phone.trim() || !form.employee_number.trim() || !form.login_email.trim() || !form.password) return toast.error("Completa nombre, DNI, móvil, número de trabajador, email y clave.");
+    setSaving(true);
+    try {
+      await createStaff({ data: { ...form, permissions: form.permissions.split(",").map((p) => p.trim()).filter(Boolean) } });
+      toast.success("Personal registrado con usuario y clave");
+      setForm((f) => ({ ...f, full_name: "", dni: "", phone: "", employee_number: "", photo_url: "", login_email: "", password: "" }));
+      await loadStaff();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo guardar personal");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function updateAccess(staffMember: StaffRow, patch: Partial<Pick<StaffRow, "role" | "status" | "permissions" | "can_take_orders">>) {
+    const next = { ...staffMember, ...patch };
+    try {
+      await updateStaff({ data: { id: next.id, user_id: next.user_id, role: next.role, status: next.status, permissions: next.permissions, can_take_orders: next.can_take_orders } });
+      toast.success("Permisos actualizados");
+      await loadStaff();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo actualizar permisos");
+    }
   }
 
   return (
@@ -675,16 +685,17 @@ function StaffAdmin({ ownerEmail }: { ownerEmail: string }) {
           <Input placeholder="Nombre completo" value={form.full_name} onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))} />
           <div className="grid grid-cols-2 gap-2"><Input placeholder="DNI" value={form.dni} onChange={(e) => setForm((f) => ({ ...f, dni: e.target.value }))} /><Input placeholder="Móvil" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} /></div>
           <div className="grid grid-cols-2 gap-2"><Input placeholder="N° trabajador" value={form.employee_number} onChange={(e) => setForm((f) => ({ ...f, employee_number: e.target.value }))} /><Input placeholder="URL foto" value={form.photo_url} onChange={(e) => setForm((f) => ({ ...f, photo_url: e.target.value }))} /></div>
+          <div className="grid grid-cols-2 gap-2"><Input type="email" placeholder="Email de acceso" value={form.login_email} onChange={(e) => setForm((f) => ({ ...f, login_email: e.target.value }))} /><Input type="password" placeholder="Clave única" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} /></div>
           <Select value={form.role} onValueChange={(value) => setForm((f) => ({ ...f, role: value as AppRole }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{STAFF_ROLES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select>
           <Select value={form.store_id} onValueChange={(value) => setForm((f) => ({ ...f, store_id: value }))}><SelectTrigger><SelectValue placeholder="Sede" /></SelectTrigger><SelectContent>{stores.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>
           <Textarea placeholder="Funciones separadas por coma" value={form.permissions} onChange={(e) => setForm((f) => ({ ...f, permissions: e.target.value }))} />
           <label className="flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={form.can_take_orders} onChange={(e) => setForm((f) => ({ ...f, can_take_orders: e.target.checked }))} className="accent-primary" />Puede tomar pedidos</label>
           <p className="text-xs text-muted-foreground">El permiso del dueño ({ownerEmail}) está protegido y no puede ser reducido desde el sistema.</p>
-          <Button onClick={saveStaff} className="w-full"><Save className="w-4 h-4" />Guardar personal</Button>
+          <Button onClick={saveStaff} disabled={saving} className="w-full"><Save className="w-4 h-4" />{saving ? "Guardando…" : "Guardar personal y acceso"}</Button>
         </CardContent>
       </Card>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {staff.map((s) => <StaffCard key={s.id} staff={s} />)}
+        {staff.map((s) => <StaffCard key={s.id} staff={s} onUpdate={updateAccess} />)}
         {staff.length === 0 && <PanelShell title="Aún no hay personal" desc="Añade repartidores, cocina, gerentes o administradores con funciones específicas." />}
       </div>
     </div>
