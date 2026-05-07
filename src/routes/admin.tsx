@@ -1,4 +1,5 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
@@ -33,6 +34,7 @@ import {
 import { toast } from "sonner";
 import { useAuth, type AppRole } from "@/lib/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { createStaffAccount, updateStaffAccess } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -131,6 +133,8 @@ type StaffRow = {
   id: string;
   user_id: string | null;
   store_id: string | null;
+  login_email: string | null;
+  auth_login_enabled: boolean;
   employee_number: string;
   dni: string;
   full_name: string;
