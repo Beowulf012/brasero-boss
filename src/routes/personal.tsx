@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Route as AuthRoute } from "./auth";
+import { AuthPage } from "./auth";
 
 export const Route = createFileRoute("/personal")({
   head: () => ({
@@ -13,5 +13,5 @@ export const Route = createFileRoute("/personal")({
 });
 
 function PersonalAccessPage() {
-  return <AuthRoute.options.component variant="personal" />;
+  return <AuthPage variant="personal" />;
 }
