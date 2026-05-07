@@ -1,5 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { ShoppingBag, Flame, LayoutDashboard, LogIn, LogOut } from "lucide-react";
+import { ShoppingBag, Flame, LayoutDashboard, LogIn, LogOut, Shield } from "lucide-react";
 import { useCart, useMounted } from "@/lib/cart-store";
 import { useAuth } from "@/lib/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,6 +43,17 @@ export function Header() {
             >
               <LayoutDashboard className="w-5 h-5" />
               <span className="text-sm font-semibold hidden sm:inline">Admin</span>
+            </Link>
+          )}
+
+          {!user && (
+            <Link
+              to="/personal"
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary hover:bg-accent transition-colors"
+              title="Acceso a personal"
+            >
+              <Shield className="w-5 h-5" />
+              <span className="text-sm font-semibold hidden md:inline">Personal</span>
             </Link>
           )}
 
