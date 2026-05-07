@@ -30,12 +30,15 @@ function MenuPage() {
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
 
   useEffect(() => {
-    supabase
-      .from("products")
-      .select("id,name,description,price,image_url,kind,is_available,is_burger_of_week,allergens,menu_categories(slug)")
-      .order("sort_order")
-      .then(({ data }) => {
+    Promise.all([
+      supabase.from("products").select("id,name,description,price,image_url,kind,is_available,is_burger_of_week,allergens,menu_categories(slug)").order("sort_order"),
+      supabase.from("product_ingredients").select("id,product_id,name,removable,sort_order").order("sort_order"),
+      supabase.from("toppings").select("id,name,price,is_active").eq("is_active", true).order("name"),
+    ]).then(([productRes, ingredientRes, toppingRes]) => {
+        const data = productRes.data;
         if (!data?.length) return;
+        const ingredients = ingredientRes.data ?? [];
+        const toppings = (toppingRes.data ?? []).map((t) => ({ id: t.id, name: t.name, price: Number(t.price) }));
         const mapped = data.map((p) => ({
           id: p.id,
           name: p.name,
@@ -45,8 +48,8 @@ function MenuPage() {
           category: p.is_burger_of_week ? "semana" : ((p.menu_categories as { slug?: string } | null)?.slug || (p.kind === "combo" ? "combos" : "hamburguesas")),
           available: p.is_available,
           allergens: (p.allergens ?? []) as Allergen[],
-          ingredients: [],
-          toppings: [],
+          ingredients: ingredients.filter((i) => i.product_id === p.id).map((i) => ({ id: i.id, name: i.name, removable: i.removable })),
+          toppings,
         })) satisfies Product[];
         setProducts(mapped);
       });

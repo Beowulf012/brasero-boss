@@ -1,9 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Trash2, ShoppingBag, Flame } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
 import { useCart, useMounted, cartStore, calcLinePrice } from "@/lib/cart-store";
 import { useAuth } from "@/lib/use-auth";
 import { formatSoles } from "@/data/menu";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -22,9 +25,64 @@ function CartPage() {
   const mounted = useMounted();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [customerName, setCustomerName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [payment, setPayment] = useState<"efectivo" | "tarjeta" | "yape" | "plin">("efectivo");
+  const [saving, setSaving] = useState(false);
   const grand = total + (items.length > 0 ? DELIVERY_FEE : 0);
 
   if (!mounted) return null;
+
+  const confirmOrder = async () => {
+    if (!user) {
+      navigate({ to: "/auth" });
+      return;
+    }
+    if (!customerName.trim() || !phone.trim() || !address.trim()) {
+      toast.error("Ingresa nombre, móvil y dirección antes de confirmar.");
+      return;
+    }
+    setSaving(true);
+    const { data: order, error } = await supabase
+      .from("orders")
+      .insert({
+        customer_id: user.id,
+        customer_name: customerName.trim(),
+        customer_phone: phone.trim(),
+        delivery_address: address.trim(),
+        payment,
+        subtotal: total,
+        delivery_fee: DELIVERY_FEE,
+        total: grand,
+        status: "pendiente_aprobacion",
+      })
+      .select("id")
+      .single();
+    if (error || !order) {
+      setSaving(false);
+      toast.error(error?.message || "No se pudo registrar el pedido");
+      return;
+    }
+    const { error: itemsError } = await supabase.from("order_items").insert(
+      items.map((it) => ({
+        order_id: order.id,
+        product_id: it.productId,
+        product_name: it.name,
+        quantity: it.quantity,
+        unit_price: it.basePrice,
+        toppings: it.toppings,
+        removed_ingredients: it.removedIngredients,
+        notes: it.notes || null,
+        line_total: calcLinePrice(it),
+      })),
+    );
+    setSaving(false);
+    if (itemsError) return toast.error(itemsError.message);
+    cartStore.clear();
+    toast.success("Pedido enviado. Será aprobado antes de imprimirse.");
+    navigate({ to: "/menu" });
+  };
 
   if (items.length === 0) {
     return (
@@ -132,6 +190,21 @@ function CartPage() {
             <span className="font-display text-3xl text-gold-gradient">{formatSoles(grand)}</span>
           </div>
         </div>
+
+        {user && (
+          <div className="mt-4 bg-card rounded-2xl p-5 border border-border/50 space-y-3">
+            <h2 className="font-display text-2xl tracking-wide">DATOS DE ENTREGA</h2>
+            <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Nombre de quien recibe" className="w-full rounded-xl border border-border bg-input px-3 py-3 text-sm outline-none focus:border-primary" />
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Móvil" className="w-full rounded-xl border border-border bg-input px-3 py-3 text-sm outline-none focus:border-primary" />
+            <textarea value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Dirección exacta y referencia" rows={3} className="w-full rounded-xl border border-border bg-input px-3 py-3 text-sm outline-none focus:border-primary" />
+            <select value={payment} onChange={(e) => setPayment(e.target.value as typeof payment)} className="w-full rounded-xl border border-border bg-input px-3 py-3 text-sm outline-none focus:border-primary">
+              <option value="efectivo">Efectivo</option>
+              <option value="yape">Yape</option>
+              <option value="plin">Plin</option>
+              <option value="tarjeta">Tarjeta</option>
+            </select>
+          </div>
+        )}
       </div>
 
       {/* Sticky CTA */}
@@ -139,17 +212,12 @@ function CartPage() {
         <div className="max-w-2xl mx-auto">
           <button
             type="button"
-            onClick={() => {
-              if (!user) {
-                navigate({ to: "/auth" });
-                return;
-              }
-              alert("Próxima fase: dirección + método de pago + confirmación.");
-            }}
+            onClick={confirmOrder}
+            disabled={saving}
             className="w-full bg-gold-gradient text-background font-bold text-lg py-4 rounded-full shadow-gold hover:scale-[1.01] active:scale-[0.99] transition-transform flex items-center justify-center gap-2"
           >
             <Flame className="w-5 h-5" />
-            {user ? "REALIZAR PEDIDO" : "INICIA SESIÓN PARA PEDIR"} · {formatSoles(grand)}
+            {saving ? "ENVIANDO PEDIDO" : user ? "CONFIRMAR PEDIDO" : "INICIA SESIÓN PARA PEDIR"} · {formatSoles(grand)}
           </button>
           {!user && (
             <p className="text-center text-xs text-muted-foreground mt-2">

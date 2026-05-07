@@ -467,12 +467,15 @@ export type Database = {
       }
       staff_members: {
         Row: {
+          auth_login_enabled: boolean
           can_take_orders: boolean
           created_at: string
+          created_by: string | null
           dni: string
           employee_number: string
           full_name: string
           id: string
+          login_email: string | null
           permissions: string[]
           phone: string
           photo_url: string | null
@@ -483,12 +486,15 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          auth_login_enabled?: boolean
           can_take_orders?: boolean
           created_at?: string
+          created_by?: string | null
           dni: string
           employee_number: string
           full_name: string
           id?: string
+          login_email?: string | null
           permissions?: string[]
           phone: string
           photo_url?: string | null
@@ -499,12 +505,15 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          auth_login_enabled?: boolean
           can_take_orders?: boolean
           created_at?: string
+          created_by?: string | null
           dni?: string
           employee_number?: string
           full_name?: string
           id?: string
+          login_email?: string | null
           permissions?: string[]
           phone?: string
           photo_url?: string | null
