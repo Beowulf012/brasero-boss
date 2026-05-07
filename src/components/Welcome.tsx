@@ -5,6 +5,13 @@ import { Flame } from "lucide-react";
 export function Welcome() {
   return (
     <main className="min-h-screen bg-fire-gradient relative overflow-hidden flex items-center justify-center px-6">
+      <Link
+        to="/personal"
+        className="absolute right-4 top-4 z-20 rounded-full border border-border bg-card/70 px-4 py-2 text-xs font-bold uppercase tracking-wider text-foreground/80 backdrop-blur transition-colors hover:border-primary/50 hover:text-primary sm:right-6 sm:top-6"
+      >
+        Acceso a personal
+      </Link>
+
       {/* Embers background */}
       <div className="absolute inset-0 pointer-events-none">
         {Array.from({ length: 20 }).map((_, i) => (
@@ -76,7 +83,7 @@ export function Welcome() {
             to="/auth"
             className="block w-full border border-border text-foreground/80 py-3 rounded-xl hover:bg-secondary transition-colors text-sm tracking-wide"
           >
-            INICIAR SESIÓN / REGISTRARSE
+            INICIAR SESIÓN / REGISTRARSE COMO CLIENTE
           </Link>
         </motion.div>
       </div>
