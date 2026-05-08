@@ -152,6 +152,45 @@ const STAFF_ROLES: AppRole[] = ["admin", "gerente", "cocina", "repartidor", "cli
 const STATUS_FLOW: OrderStatus[] = ["nuevo", "cocina", "listo", "camino", "entregado"];
 const DEFAULT_IMG = PRODUCTS[0]?.image ?? "";
 
+type StaffArea = "administrativo" | "repartidor" | "cliente";
+
+const AREA_LABEL: Record<StaffArea, string> = {
+  administrativo: "Administrativo",
+  repartidor: "Repartidor",
+  cliente: "Cliente",
+};
+
+const AREA_ROLES: Record<StaffArea, AppRole[]> = {
+  administrativo: ["admin", "gerente", "cocina"],
+  repartidor: ["repartidor"],
+  cliente: ["cliente"],
+};
+
+const ROLE_AREA: Record<AppRole, StaffArea> = {
+  super_admin: "administrativo",
+  admin: "administrativo",
+  gerente: "administrativo",
+  cocina: "administrativo",
+  repartidor: "repartidor",
+  cliente: "cliente",
+};
+
+const TAB_PERMISSIONS = [
+  { key: "tab:pedidos", label: "Pedidos" },
+  { key: "tab:cocina", label: "Cocina" },
+  { key: "tab:menu", label: "Menú" },
+  { key: "tab:personal", label: "Personal" },
+  { key: "tab:sedes", label: "Sedes" },
+  { key: "tab:marketing", label: "Cupones" },
+  { key: "tab:metricas", label: "Reportes" },
+] as const;
+
+const AREA_DEFAULT_PERMS: Record<StaffArea, string[]> = {
+  administrativo: ["tab:pedidos", "tab:cocina", "tab:menu", "tab:marketing", "tab:metricas"],
+  repartidor: ["tab:pedidos", "ruta:ver", "cliente:contactar"],
+  cliente: [],
+};
+
 function timeAgo(iso: string) {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (m < 1) return "ahora";
