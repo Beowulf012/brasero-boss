@@ -296,13 +296,13 @@ function AdminPage() {
 
         <Tabs defaultValue="pedidos" className="w-full">
           <TabsList className="bg-card border border-border h-auto p-1 flex-wrap">
-            <TabTrigger value="pedidos" icon={<Bell className="w-4 h-4" />} label="Pedidos" badge={newCount} />
-            <TabTrigger value="cocina" icon={<ChefHat className="w-4 h-4" />} label="Cocina" />
-            <TabTrigger value="menu" icon={<UtensilsCrossed className="w-4 h-4" />} label="Menú" />
-            <TabTrigger value="personal" icon={<Users className="w-4 h-4" />} label="Personal" />
-            <TabTrigger value="sedes" icon={<Building2 className="w-4 h-4" />} label="Sedes" />
-            <TabTrigger value="marketing" icon={<Megaphone className="w-4 h-4" />} label="Cupones" />
-            <TabTrigger value="metricas" icon={<FileSpreadsheet className="w-4 h-4" />} label="Reportes" />
+            {(isSuperAdmin || !myPerms || myPerms.includes("tab:pedidos")) && <TabTrigger value="pedidos" icon={<Bell className="w-4 h-4" />} label="Pedidos" badge={newCount} />}
+            {(isSuperAdmin || myPerms?.includes("tab:cocina")) && <TabTrigger value="cocina" icon={<ChefHat className="w-4 h-4" />} label="Cocina" />}
+            {(isSuperAdmin || myPerms?.includes("tab:menu")) && <TabTrigger value="menu" icon={<UtensilsCrossed className="w-4 h-4" />} label="Menú" />}
+            {isSuperAdmin && <TabTrigger value="personal" icon={<Users className="w-4 h-4" />} label="Personal" />}
+            {isSuperAdmin && <TabTrigger value="sedes" icon={<Building2 className="w-4 h-4" />} label="Sedes" />}
+            {(isSuperAdmin || myPerms?.includes("tab:marketing")) && <TabTrigger value="marketing" icon={<Megaphone className="w-4 h-4" />} label="Cupones" />}
+            {(isSuperAdmin || myPerms?.includes("tab:metricas")) && <TabTrigger value="metricas" icon={<FileSpreadsheet className="w-4 h-4" />} label="Reportes" />}
           </TabsList>
 
           <TabsContent value="pedidos" className="mt-6">
