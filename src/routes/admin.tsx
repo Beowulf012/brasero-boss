@@ -213,6 +213,16 @@ function AdminPage() {
   const [orders, setOrders] = useState<AdminOrder[]>(MOCK_ORDERS);
   const [saturated, setSaturated] = useState(false);
   const [storeOpen, setStoreOpen] = useState(true);
+  const [myPerms, setMyPerms] = useState<string[] | null>(null);
+
+  const isSuperAdmin = hasRole("super_admin");
+
+  useEffect(() => {
+    if (!user || isSuperAdmin) { setMyPerms(null); return; }
+    void supabase.from("staff_members").select("permissions").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+      setMyPerms((data?.permissions as string[] | undefined) ?? []);
+    });
+  }, [user?.id, isSuperAdmin]);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Cargando permisos…</div>;
   if (!user) return <Navigate to="/auth" />;
