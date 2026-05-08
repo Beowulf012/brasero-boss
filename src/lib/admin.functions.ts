@@ -29,6 +29,16 @@ const updateStaffSchema = z.object({
   can_take_orders: z.boolean(),
 });
 
+const resetPasswordSchema = z.object({
+  user_id: z.string().uuid(),
+  password: z.string().min(8).max(72),
+});
+
+const deleteStaffSchema = z.object({
+  id: z.string().uuid(),
+  user_id: z.string().uuid().nullable(),
+});
+
 async function requireManager(userId: string) {
   const { data, error } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId);
   if (error) throw new Response(error.message, { status: 500 });
