@@ -29,6 +29,16 @@ const updateStaffSchema = z.object({
   can_take_orders: z.boolean(),
 });
 
+const resetPasswordSchema = z.object({
+  user_id: z.string().uuid(),
+  password: z.string().min(8).max(72),
+});
+
+const deleteStaffSchema = z.object({
+  id: z.string().uuid(),
+  user_id: z.string().uuid().nullable(),
+});
+
 async function requireManager(userId: string) {
   const { data, error } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId);
   if (error) throw new Response(error.message, { status: 500 });
@@ -127,5 +137,27 @@ export const updateStaffAccess = createServerFn({ method: "POST" })
       }
     }
 
+    return { ok: true };
+  });
+export const resetStaffPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => resetPasswordSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    await requireManager(context.userId);
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.user_id, { password: data.password });
+    if (error) throw new Response(error.message, { status: 400 });
+    return { ok: true };
+  });
+
+export const deleteStaffAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => deleteStaffSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    await requireManager(context.userId);
+    await supabaseAdmin.from("staff_members").delete().eq("id", data.id);
+    if (data.user_id) {
+      await supabaseAdmin.from("user_roles").delete().eq("user_id", data.user_id).in("role", ["admin", "gerente", "cocina", "repartidor"]);
+      await supabaseAdmin.auth.admin.deleteUser(data.user_id).catch(() => {});
+    }
     return { ok: true };
   });
