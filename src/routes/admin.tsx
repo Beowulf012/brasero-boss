@@ -227,8 +227,8 @@ function AdminPage() {
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Cargando permisos…</div>;
   if (!user) return <Navigate to="/auth" />;
 
-  const isAdmin = ADMIN_ROLES.some((role) => hasRole(role));
-  if (!isAdmin) {
+  const isStaff = roles.some((r) => r !== "cliente");
+  if (!isStaff) {
     return (
       <main className="min-h-screen flex items-center justify-center px-6 text-center bg-background">
         <div className="max-w-sm">
