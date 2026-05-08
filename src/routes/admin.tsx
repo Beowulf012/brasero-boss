@@ -684,10 +684,28 @@ function StaffAdmin({ ownerEmail }: { ownerEmail: string }) {
   const [staff, setStaff] = useState<StaffRow[]>([]);
   const createStaff = useServerFn(createStaffAccount);
   const updateStaff = useServerFn(updateStaffAccess);
+  const resetPwd = useServerFn(resetStaffPassword);
+  const removeStaff = useServerFn(deleteStaffAccount);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ full_name: "", dni: "", phone: "", employee_number: "", photo_url: "", login_email: "", password: "", role: "repartidor" as AppRole, store_id: "", permissions: "tomar_pedidos,ver_ruta,contactar_cliente", can_take_orders: true });
+  const [area, setArea] = useState<StaffArea>("repartidor");
+  const [form, setForm] = useState({
+    full_name: "", dni: "", phone: "", employee_number: "", photo_url: "",
+    login_email: "", password: "", role: "repartidor" as AppRole, store_id: "",
+    can_take_orders: true,
+    permissions: AREA_DEFAULT_PERMS.repartidor,
+  });
 
   useEffect(() => { void loadStaff(); }, []);
+
+  function selectArea(next: StaffArea) {
+    setArea(next);
+    const role = AREA_ROLES[next][0];
+    setForm((f) => ({ ...f, role, permissions: AREA_DEFAULT_PERMS[next], can_take_orders: next !== "cliente" }));
+  }
+
+  function togglePerm(key: string) {
+    setForm((f) => ({ ...f, permissions: f.permissions.includes(key) ? f.permissions.filter((p) => p !== key) : [...f.permissions, key] }));
+  }
 
   async function loadStaff() {
     const [s, st] = await Promise.all([
@@ -704,7 +722,7 @@ function StaffAdmin({ ownerEmail }: { ownerEmail: string }) {
     if (!form.full_name.trim() || !form.dni.trim() || !form.phone.trim() || !form.employee_number.trim() || !form.login_email.trim() || !form.password) return toast.error("Completa nombre, DNI, móvil, número de trabajador, email y clave.");
     setSaving(true);
     try {
-      await createStaff({ data: { ...form, permissions: form.permissions.split(",").map((p) => p.trim()).filter(Boolean) } });
+      await createStaff({ data: { ...form } });
       toast.success("Personal registrado con usuario y clave");
       setForm((f) => ({ ...f, full_name: "", dni: "", phone: "", employee_number: "", photo_url: "", login_email: "", password: "" }));
       await loadStaff();
@@ -726,35 +744,155 @@ function StaffAdmin({ ownerEmail }: { ownerEmail: string }) {
     }
   }
 
+  async function changePassword(s: StaffRow) {
+    if (!s.user_id) return toast.error("Este miembro no tiene cuenta de acceso.");
+    const pwd = window.prompt(`Nueva clave para ${s.full_name} (mín. 8 caracteres)`);
+    if (!pwd || pwd.length < 8) return toast.error("La clave debe tener al menos 8 caracteres.");
+    try {
+      await resetPwd({ data: { user_id: s.user_id, password: pwd } });
+      toast.success("Clave actualizada");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo cambiar la clave");
+    }
+  }
+
+  async function removeMember(s: StaffRow) {
+    if (s.login_email?.toLowerCase() === ownerEmail) return toast.error("El dueño principal no puede eliminarse.");
+    if (!window.confirm(`¿Eliminar a ${s.full_name}? Esta acción borra su acceso.`)) return;
+    try {
+      await removeStaff({ data: { id: s.id, user_id: s.user_id } });
+      toast.success("Personal eliminado");
+      await loadStaff();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo eliminar");
+    }
+  }
+
+  const allPerms = useMemo(() => {
+    const base = TAB_PERMISSIONS.map((t) => ({ key: t.key, label: `Pestaña ${t.label}` }));
+    const extras = [
+      { key: "ruta:ver", label: "Ver ruta" },
+      { key: "cliente:contactar", label: "Contactar cliente" },
+      { key: "pedidos:cancelar", label: "Cancelar pedidos" },
+      { key: "menu:editar", label: "Editar menú" },
+      { key: "personal:gestionar", label: "Gestionar personal" },
+    ];
+    return [...base, ...extras];
+  }, []);
+
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[420px_1fr] gap-4">
+    <div className="grid grid-cols-1 xl:grid-cols-[460px_1fr] gap-4">
       <Card className="bg-card border-border">
-        <CardHeader><CardTitle className="font-display tracking-wider">Nuevo personal</CardTitle><CardDescription>DNI, móvil, foto, número de trabajador y funciones específicas.</CardDescription></CardHeader>
+        <CardHeader>
+          <CardTitle className="font-display tracking-wider">Nuevo personal</CardTitle>
+          <CardDescription>Asigna área, usuario, clave y permisos por pestaña.</CardDescription>
+        </CardHeader>
         <CardContent className="space-y-3">
+          <div className="grid grid-cols-3 gap-2">
+            {(Object.keys(AREA_LABEL) as StaffArea[]).map((a) => (
+              <button key={a} type="button" onClick={() => selectArea(a)} className={`px-3 py-2 rounded-lg border text-xs font-bold uppercase tracking-wider transition-colors ${area === a ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:border-primary/40"}`}>
+                {AREA_LABEL[a]}
+              </button>
+            ))}
+          </div>
           <Input placeholder="Nombre completo" value={form.full_name} onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))} />
           <div className="grid grid-cols-2 gap-2"><Input placeholder="DNI" value={form.dni} onChange={(e) => setForm((f) => ({ ...f, dni: e.target.value }))} /><Input placeholder="Móvil" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} /></div>
           <div className="grid grid-cols-2 gap-2"><Input placeholder="N° trabajador" value={form.employee_number} onChange={(e) => setForm((f) => ({ ...f, employee_number: e.target.value }))} /><Input placeholder="URL foto" value={form.photo_url} onChange={(e) => setForm((f) => ({ ...f, photo_url: e.target.value }))} /></div>
-          <div className="grid grid-cols-2 gap-2"><Input type="email" placeholder="Email de acceso" value={form.login_email} onChange={(e) => setForm((f) => ({ ...f, login_email: e.target.value }))} /><Input type="password" placeholder="Clave única" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} /></div>
-          <Select value={form.role} onValueChange={(value) => setForm((f) => ({ ...f, role: value as AppRole }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{STAFF_ROLES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select>
-          <Select value={form.store_id} onValueChange={(value) => setForm((f) => ({ ...f, store_id: value }))}><SelectTrigger><SelectValue placeholder="Sede" /></SelectTrigger><SelectContent>{stores.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>
-          <Textarea placeholder="Funciones separadas por coma" value={form.permissions} onChange={(e) => setForm((f) => ({ ...f, permissions: e.target.value }))} />
+          <div className="grid grid-cols-2 gap-2"><Input type="email" placeholder="Usuario (email)" value={form.login_email} onChange={(e) => setForm((f) => ({ ...f, login_email: e.target.value }))} /><Input type="password" placeholder="Clave única" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} /></div>
+          <div className="grid grid-cols-2 gap-2">
+            <Select value={form.role} onValueChange={(value) => setForm((f) => ({ ...f, role: value as AppRole }))}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{AREA_ROLES[area].map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={form.store_id} onValueChange={(value) => setForm((f) => ({ ...f, store_id: value }))}><SelectTrigger><SelectValue placeholder="Sede" /></SelectTrigger><SelectContent>{stores.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>
+          </div>
+          <div className="border border-border rounded-lg p-3 space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Permisos por pestaña</p>
+            <div className="grid grid-cols-2 gap-1">
+              {allPerms.map((p) => (
+                <label key={p.key} className="flex items-center gap-2 text-xs">
+                  <input type="checkbox" checked={form.permissions.includes(p.key)} onChange={() => togglePerm(p.key)} className="accent-primary" />
+                  {p.label}
+                </label>
+              ))}
+            </div>
+          </div>
           <label className="flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={form.can_take_orders} onChange={(e) => setForm((f) => ({ ...f, can_take_orders: e.target.checked }))} className="accent-primary" />Puede tomar pedidos</label>
           <p className="text-xs text-muted-foreground">El permiso del dueño ({ownerEmail}) está protegido y no puede ser reducido desde el sistema.</p>
           <Button onClick={saveStaff} disabled={saving} className="w-full"><Save className="w-4 h-4" />{saving ? "Guardando…" : "Guardar personal y acceso"}</Button>
         </CardContent>
       </Card>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {staff.map((s) => <StaffCard key={s.id} staff={s} onUpdate={updateAccess} />)}
+        {staff.map((s) => <StaffCard key={s.id} staff={s} allPerms={allPerms} onUpdate={updateAccess} onResetPassword={changePassword} onDelete={removeMember} />)}
         {staff.length === 0 && <PanelShell title="Aún no hay personal" desc="Añade repartidores, cocina, gerentes o administradores con funciones específicas." />}
       </div>
     </div>
   );
 }
 
-function StaffCard({ staff, onUpdate }: { staff: StaffRow; onUpdate: (staffMember: StaffRow, patch: Partial<Pick<StaffRow, "role" | "status" | "permissions" | "can_take_orders">>) => void }) {
+function StaffCard({ staff, allPerms, onUpdate, onResetPassword, onDelete }: {
+  staff: StaffRow;
+  allPerms: { key: string; label: string }[];
+  onUpdate: (s: StaffRow, patch: Partial<Pick<StaffRow, "role" | "status" | "permissions" | "can_take_orders">>) => void;
+  onResetPassword: (s: StaffRow) => void;
+  onDelete: (s: StaffRow) => void;
+}) {
+  const [open, setOpen] = useState(false);
   const wa = `https://wa.me/${staff.phone.replace(/\D/g, "")}`;
+  const area = ROLE_AREA[staff.role];
+
+  function togglePerm(key: string) {
+    const next = staff.permissions.includes(key) ? staff.permissions.filter((p) => p !== key) : [...staff.permissions, key];
+    onUpdate(staff, { permissions: next });
+  }
+
   return (
-    <Card className="bg-card border-border"><CardContent className="p-4 flex gap-4"><div className="w-16 h-16 rounded-full bg-secondary overflow-hidden flex items-center justify-center font-display text-2xl">{staff.photo_url ? <img src={staff.photo_url} alt={staff.full_name} className="w-full h-full object-cover" /> : staff.full_name[0]}</div><div className="flex-1 min-w-0 space-y-3"><div className="flex items-center gap-2"><h4 className="font-semibold truncate">{staff.full_name}</h4><span className="text-[10px] bg-primary text-primary-foreground px-2 py-0.5 rounded-full">{staff.role}</span></div><p className="text-xs text-muted-foreground">DNI {staff.dni} · N° {staff.employee_number}</p><p className="text-xs text-muted-foreground">{staff.login_email || "Sin email"} · {staff.status}</p><p className="text-xs text-muted-foreground">{staff.permissions.join(" · ")}</p><div className="grid grid-cols-2 gap-2"><Select value={staff.role} onValueChange={(value) => onUpdate(staff, { role: value as AppRole })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{STAFF_ROLES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select><Select value={staff.status} onValueChange={(value) => onUpdate(staff, { status: value as StaffRow["status"] })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="activo">Activo</SelectItem><SelectItem value="inactivo">Inactivo</SelectItem><SelectItem value="suspendido">Suspendido</SelectItem></SelectContent></Select></div><label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={staff.can_take_orders} onChange={(e) => onUpdate(staff, { can_take_orders: e.target.checked })} className="accent-primary" />Puede tomar pedidos</label><div className="flex gap-2"><Button asChild variant="secondary" size="sm"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" />WhatsApp</a></Button><Button asChild variant="secondary" size="sm"><a href={`tel:${staff.phone}`}><Phone className="w-4 h-4" />Llamar</a></Button></div></div></CardContent></Card>
+    <Card className="bg-card border-border">
+      <CardContent className="p-4 space-y-3">
+        <div className="flex gap-3">
+          <div className="w-16 h-16 rounded-full bg-secondary overflow-hidden flex items-center justify-center font-display text-2xl shrink-0">
+            {staff.photo_url ? <img src={staff.photo_url} alt={staff.full_name} className="w-full h-full object-cover" /> : staff.full_name[0]}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h4 className="font-semibold truncate">{staff.full_name}</h4>
+              <span className="text-[10px] bg-primary text-primary-foreground px-2 py-0.5 rounded-full">{staff.role}</span>
+              <span className="text-[10px] bg-secondary px-2 py-0.5 rounded-full">{AREA_LABEL[area]}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">DNI {staff.dni} · N° {staff.employee_number}</p>
+            <p className="text-xs text-muted-foreground truncate">{staff.login_email || "Sin email"} · {staff.status}</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Select value={staff.role} onValueChange={(value) => onUpdate(staff, { role: value as AppRole })}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>{STAFF_ROLES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={staff.status} onValueChange={(value) => onUpdate(staff, { status: value as StaffRow["status"] })}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="activo">Activo</SelectItem><SelectItem value="inactivo">Inactivo</SelectItem><SelectItem value="suspendido">Suspendido</SelectItem></SelectContent>
+          </Select>
+        </div>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={staff.can_take_orders} onChange={(e) => onUpdate(staff, { can_take_orders: e.target.checked })} className="accent-primary" />Puede tomar pedidos</label>
+        <Button variant="outline" size="sm" onClick={() => setOpen((v) => !v)} className="w-full">{open ? "Ocultar permisos" : `Editar permisos (${staff.permissions.length})`}</Button>
+        {open && (
+          <div className="border border-border rounded-lg p-3 grid grid-cols-2 gap-1">
+            {allPerms.map((p) => (
+              <label key={p.key} className="flex items-center gap-2 text-xs">
+                <input type="checkbox" checked={staff.permissions.includes(p.key)} onChange={() => togglePerm(p.key)} className="accent-primary" />
+                {p.label}
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <Button asChild variant="secondary" size="sm"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" />WhatsApp</a></Button>
+          <Button asChild variant="secondary" size="sm"><a href={`tel:${staff.phone}`}><Phone className="w-4 h-4" />Llamar</a></Button>
+          <Button variant="outline" size="sm" onClick={() => onResetPassword(staff)}><Shield className="w-4 h-4" />Clave</Button>
+          <Button variant="destructive" size="sm" onClick={() => onDelete(staff)}><Trash2 className="w-4 h-4" />Quitar</Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
