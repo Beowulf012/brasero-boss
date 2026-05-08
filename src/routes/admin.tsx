@@ -34,7 +34,7 @@ import {
 import { toast } from "sonner";
 import { useAuth, type AppRole } from "@/lib/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { createStaffAccount, updateStaffAccess } from "@/lib/admin.functions";
+import { createStaffAccount, updateStaffAccess, resetStaffPassword, deleteStaffAccount } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
