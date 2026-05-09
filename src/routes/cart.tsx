@@ -50,6 +50,7 @@ function CartPage() {
         customer_id: user.id,
         customer_name: customerName.trim(),
         customer_phone: phone.trim(),
+        customer_email: user.email ?? null,
         delivery_address: address.trim(),
         payment,
         subtotal: total,
@@ -57,7 +58,7 @@ function CartPage() {
         total: grand,
         status: "pendiente_aprobacion",
       })
-      .select("id")
+      .select("id, delivery_code")
       .single();
     if (error || !order) {
       setSaving(false);
@@ -80,7 +81,7 @@ function CartPage() {
     setSaving(false);
     if (itemsError) return toast.error(itemsError.message);
     cartStore.clear();
-    toast.success("Pedido enviado. Será aprobado antes de imprimirse.");
+    toast.success(`Pedido enviado. Tu código de entrega es ${order.delivery_code}. Compártelo solo con el repartidor.`, { duration: 12000 });
     navigate({ to: "/menu" });
   };
 
