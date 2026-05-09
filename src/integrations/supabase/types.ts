@@ -20,10 +20,14 @@ export type Database = {
           code: string
           created_at: string
           created_by: string | null
+          customer_id: string | null
           description: string | null
           id: string
           is_active: boolean
+          is_favorite: boolean
           max_uses: number | null
+          min_order_count: number | null
+          store_ids: string[]
           title: string
           type: Database["public"]["Enums"]["coupon_type"]
           updated_at: string
@@ -37,10 +41,14 @@ export type Database = {
           code: string
           created_at?: string
           created_by?: string | null
+          customer_id?: string | null
           description?: string | null
           id?: string
           is_active?: boolean
+          is_favorite?: boolean
           max_uses?: number | null
+          min_order_count?: number | null
+          store_ids?: string[]
           title: string
           type: Database["public"]["Enums"]["coupon_type"]
           updated_at?: string
@@ -54,10 +62,14 @@ export type Database = {
           code?: string
           created_at?: string
           created_by?: string | null
+          customer_id?: string | null
           description?: string | null
           id?: string
           is_active?: boolean
+          is_favorite?: boolean
           max_uses?: number | null
+          min_order_count?: number | null
+          store_ids?: string[]
           title?: string
           type?: Database["public"]["Enums"]["coupon_type"]
           updated_at?: string
@@ -218,13 +230,17 @@ export type Database = {
         Row: {
           approved_at: string | null
           approved_by: string | null
+          assigned_at: string | null
           assigned_rider_id: string | null
           coupon_code: string | null
           created_at: string
+          customer_email: string | null
           customer_id: string | null
           customer_name: string
           customer_phone: string
+          delivered_at: string | null
           delivery_address: string
+          delivery_code: string | null
           delivery_fee: number
           delivery_latitude: number | null
           delivery_longitude: number | null
@@ -232,6 +248,7 @@ export type Database = {
           id: string
           notes: string | null
           payment: Database["public"]["Enums"]["payment_method"]
+          picked_up_at: string | null
           printed_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           store_id: string | null
@@ -242,13 +259,17 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
+          assigned_at?: string | null
           assigned_rider_id?: string | null
           coupon_code?: string | null
           created_at?: string
+          customer_email?: string | null
           customer_id?: string | null
           customer_name: string
           customer_phone: string
+          delivered_at?: string | null
           delivery_address: string
+          delivery_code?: string | null
           delivery_fee?: number
           delivery_latitude?: number | null
           delivery_longitude?: number | null
@@ -256,6 +277,7 @@ export type Database = {
           id?: string
           notes?: string | null
           payment?: Database["public"]["Enums"]["payment_method"]
+          picked_up_at?: string | null
           printed_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           store_id?: string | null
@@ -266,13 +288,17 @@ export type Database = {
         Update: {
           approved_at?: string | null
           approved_by?: string | null
+          assigned_at?: string | null
           assigned_rider_id?: string | null
           coupon_code?: string | null
           created_at?: string
+          customer_email?: string | null
           customer_id?: string | null
           customer_name?: string
           customer_phone?: string
+          delivered_at?: string | null
           delivery_address?: string
+          delivery_code?: string | null
           delivery_fee?: number
           delivery_latitude?: number | null
           delivery_longitude?: number | null
@@ -280,6 +306,7 @@ export type Database = {
           id?: string
           notes?: string | null
           payment?: Database["public"]["Enums"]["payment_method"]
+          picked_up_at?: string | null
           printed_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           store_id?: string | null
@@ -442,6 +469,7 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          is_blocked: boolean
           phone: string | null
           updated_at: string
         }
@@ -451,6 +479,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          is_blocked?: boolean
           phone?: string | null
           updated_at?: string
         }
@@ -460,6 +489,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          is_blocked?: boolean
           phone?: string | null
           updated_at?: string
         }
@@ -471,10 +501,13 @@ export type Database = {
           can_take_orders: boolean
           created_at: string
           created_by: string | null
+          current_lat: number | null
+          current_lng: number | null
           dni: string
           employee_number: string
           full_name: string
           id: string
+          location_updated_at: string | null
           login_email: string | null
           permissions: string[]
           phone: string
@@ -490,10 +523,13 @@ export type Database = {
           can_take_orders?: boolean
           created_at?: string
           created_by?: string | null
+          current_lat?: number | null
+          current_lng?: number | null
           dni: string
           employee_number: string
           full_name: string
           id?: string
+          location_updated_at?: string | null
           login_email?: string | null
           permissions?: string[]
           phone: string
@@ -509,10 +545,13 @@ export type Database = {
           can_take_orders?: boolean
           created_at?: string
           created_by?: string | null
+          current_lat?: number | null
+          current_lng?: number | null
           dni?: string
           employee_number?: string
           full_name?: string
           id?: string
+          location_updated_at?: string | null
           login_email?: string | null
           permissions?: string[]
           phone?: string
