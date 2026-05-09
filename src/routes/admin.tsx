@@ -241,7 +241,7 @@ function OrdersAdmin({ isSuperAdmin, userId }: { isSuperAdmin: boolean; userId: 
   async function approve(o: OrderRow) { await setStatus(o.id, "aprobado", { approved_at: new Date().toISOString(), approved_by: userId }); }
   async function reject(o: OrderRow) { await setStatus(o.id, "cancelado"); }
   async function assignRider(o: OrderRow, riderUserId: string) {
-    const { error } = await supabase.from("orders").update({ assigned_rider_id: riderUserId, assigned_at: new Date().toISOString(), status: o.status === "listo" ? "en_camino" : o.status }).eq("id", o.id);
+    const { error } = await supabase.from("orders").update({ assigned_rider_id: riderUserId, assigned_at: new Date().toISOString(), status: o.status === "listo" ? "camino" : o.status }).eq("id", o.id);
     if (error) return toast.error(error.message);
     toast.success("Repartidor asignado");
   }
@@ -323,9 +323,9 @@ function OrderCard({ order, riders, isSuperAdmin, onApprove, onReject, onAssignR
               <Button size="sm" variant="destructive" onClick={onReject}><X className="w-4 h-4" />Rechazar</Button>
             </>
           )}
-          {order.status === "aprobado" && <Button size="sm" onClick={() => onAdvance("en_cocina")}><ChefHat className="w-4 h-4" />A cocina</Button>}
-          {order.status === "en_cocina" && <Button size="sm" onClick={() => onAdvance("listo")}><CheckCircle2 className="w-4 h-4" />Marcar listo</Button>}
-          {order.status === "listo" && <Button size="sm" onClick={() => onAdvance("en_camino")}><Bike className="w-4 h-4" />En camino</Button>}
+          {order.status === "aprobado" && <Button size="sm" onClick={() => onAdvance("cocina")}><ChefHat className="w-4 h-4" />A cocina</Button>}
+          {order.status === "cocina" && <Button size="sm" onClick={() => onAdvance("listo")}><CheckCircle2 className="w-4 h-4" />Marcar listo</Button>}
+          {order.status === "listo" && <Button size="sm" onClick={() => onAdvance("camino")}><Bike className="w-4 h-4" />En camino</Button>}
           {order.status !== "cancelado" && order.status !== "entregado" && (
             <Button size="sm" variant="destructive" onClick={onReject}><X className="w-4 h-4" />Cancelar</Button>
           )}
@@ -340,7 +340,7 @@ function KitchenAdmin() {
   const { orders } = useRealtimeOrders();
   const cols: { key: OrderStatus; title: string }[] = [
     { key: "aprobado", title: "Aprobados (entrar a cocina)" },
-    { key: "en_cocina", title: "En cocina" },
+    { key: "cocina", title: "En cocina" },
     { key: "listo", title: "Listos para repartir" },
   ];
   async function move(id: string, status: OrderStatus) {
@@ -356,7 +356,7 @@ function KitchenAdmin() {
             <h3 className="font-display tracking-wider text-lg mb-3">{c.title} <span className="text-muted-foreground text-sm">({list.length})</span></h3>
             <div className="space-y-2">
               {list.map((o) => {
-                const next: OrderStatus = c.key === "aprobado" ? "en_cocina" : c.key === "en_cocina" ? "listo" : "en_camino";
+                const next: OrderStatus = c.key === "aprobado" ? "cocina" : c.key === "cocina" ? "listo" : "camino";
                 return (
                   <button key={o.id} onClick={() => move(o.id, next)} className="w-full text-left bg-background border border-border rounded-lg p-3 hover:border-primary">
                     <div className="flex justify-between items-center mb-2"><span className="font-display">#{shortCode(o.id)}</span><span className="text-xs text-muted-foreground">{timeAgo(o.created_at)}</span></div>
