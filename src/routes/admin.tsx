@@ -57,24 +57,26 @@ const STAFF_ROLES: AppRole[] = ["admin", "gerente", "cocina", "repartidor"];
 const DEFAULT_IMG = PRODUCTS[0]?.image ?? "";
 
 type OrderStatus =
-  | "pendiente_aprobacion" | "aprobado" | "en_cocina" | "listo"
-  | "en_camino" | "entregado" | "cancelado";
+  | "pendiente_aprobacion" | "aprobado" | "cocina" | "listo"
+  | "asignado" | "camino" | "entregado" | "cancelado";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   pendiente_aprobacion: "Pendiente aprobación",
   aprobado: "Aprobado",
-  en_cocina: "En cocina",
+  cocina: "En cocina",
   listo: "Listo para repartir",
-  en_camino: "En camino",
+  asignado: "Asignado",
+  camino: "En camino",
   entregado: "Entregado",
   cancelado: "Cancelado",
 };
 const STATUS_COLOR: Record<OrderStatus, string> = {
   pendiente_aprobacion: "bg-warning-soft border-warning-soft text-status-warning",
   aprobado: "bg-primary/15 border-primary/30 text-primary",
-  en_cocina: "bg-secondary border-border text-foreground",
+  cocina: "bg-secondary border-border text-foreground",
   listo: "bg-success-soft border-success-soft text-status-success",
-  en_camino: "bg-secondary border-border text-foreground",
+  asignado: "bg-secondary border-border text-foreground",
+  camino: "bg-secondary border-border text-foreground",
   entregado: "bg-success-soft border-success-soft text-status-success",
   cancelado: "bg-destructive/15 border-destructive/40 text-destructive",
 };
