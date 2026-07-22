@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const STAFF_ROLES = ["admin", "gerente", "cocina", "repartidor", "cliente"] as const;
 const MANAGER_ROLES = ["super_admin", "admin", "gerente"];
@@ -39,11 +38,11 @@ const deleteStaffSchema = z.object({
   user_id: z.string().uuid().nullable(),
 });
 
-async function requireManager(userId: string) {
-  const { data, error } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId);
+async function requireManager(admin: any, userId: string) {
+  const { data, error } = await admin.from("user_roles").select("role").eq("user_id", userId);
   if (error) throw new Response(error.message, { status: 500 });
-  const roles = (data ?? []).map((r) => r.role);
-  if (!roles.some((role) => MANAGER_ROLES.includes(role))) {
+  const roles = (data ?? []).map((r: { role: string }) => r.role);
+  if (!roles.some((role: string) => MANAGER_ROLES.includes(role))) {
     throw new Response("No tienes permiso para administrar personal", { status: 403 });
   }
   return roles;
@@ -53,7 +52,8 @@ export const createStaffAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => createStaffSchema.parse(data))
   .handler(async ({ data, context }) => {
-    await requireManager(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await requireManager(supabaseAdmin, context.userId);
 
     const email = data.login_email.toLowerCase();
     const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
@@ -109,7 +109,8 @@ export const updateStaffAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => updateStaffSchema.parse(data))
   .handler(async ({ data, context }) => {
-    await requireManager(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await requireManager(supabaseAdmin, context.userId);
 
     const { error: staffError } = await supabaseAdmin
       .from("staff_members")
@@ -139,11 +140,13 @@ export const updateStaffAccess = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
 export const resetStaffPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => resetPasswordSchema.parse(data))
   .handler(async ({ data, context }) => {
-    await requireManager(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await requireManager(supabaseAdmin, context.userId);
     const { error } = await supabaseAdmin.auth.admin.updateUserById(data.user_id, { password: data.password });
     if (error) throw new Response(error.message, { status: 400 });
     return { ok: true };
@@ -153,7 +156,8 @@ export const deleteStaffAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => deleteStaffSchema.parse(data))
   .handler(async ({ data, context }) => {
-    await requireManager(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await requireManager(supabaseAdmin, context.userId);
     await supabaseAdmin.from("staff_members").delete().eq("id", data.id);
     if (data.user_id) {
       await supabaseAdmin.from("user_roles").delete().eq("user_id", data.user_id).in("role", ["admin", "gerente", "cocina", "repartidor"]);

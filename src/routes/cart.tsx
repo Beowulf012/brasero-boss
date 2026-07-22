@@ -81,8 +81,8 @@ function CartPage() {
     setSaving(false);
     if (itemsError) return toast.error(itemsError.message);
     cartStore.clear();
-    toast.success(`Pedido enviado. Tu código de entrega es ${order.delivery_code}. Compártelo solo con el repartidor.`, { duration: 12000 });
-    navigate({ to: "/menu" });
+    toast.success(`Pedido enviado. Tu código de entrega es ${order.delivery_code}`, { duration: 8000 });
+    navigate({ to: "/pedido/$orderId", params: { orderId: order.id } });
   };
 
   if (items.length === 0) {
