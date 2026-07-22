@@ -14,7 +14,7 @@ export const Route = createFileRoute("/auth")({
 
 type AuthVariant = "cliente" | "personal";
 
-export function AuthPage({ variant = "cliente" }: { variant?: AuthVariant }) {
+function AuthPage({ variant = "cliente" }: { variant?: AuthVariant }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
