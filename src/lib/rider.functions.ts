@@ -52,7 +52,7 @@ export const updateRiderStatus = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const staffId = await getRiderStaffId(supabaseAdmin, context.userId);
-    const patch: Record<string, unknown> = { status: data.status };
+    const patch: { status: "camino" | "entregado"; picked_up_at?: string } = { status: data.status };
     if (data.status === "camino") patch.picked_up_at = new Date().toISOString();
     const { error } = await supabaseAdmin
       .from("orders")
