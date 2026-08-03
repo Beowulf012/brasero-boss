@@ -10,7 +10,10 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "vitest run --config vitest.config.ts"
+    "test": "vitest run --config vitest.config.ts",
+    "audit": "bun audit",
+    "audit:ci": "bun audit --audit-level=high",
+    "deps:update": "bun update --latest --save-text-lockfile && bun audit --audit-level=high"
   },
   "dependencies": {
     "@cloudflare/vite-plugin": "^1.25.5",
