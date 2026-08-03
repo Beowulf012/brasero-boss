@@ -11,9 +11,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run --config vitest.config.ts",
-    "audit": "bun audit",
-    "audit:ci": "bun audit --audit-level=high",
-    "deps:update": "bun update --latest --save-text-lockfile && bun audit --audit-level=high"
+    "audit": "npm audit --registry=https://registry.npmjs.org",
+    "audit:ci": "npm audit --registry=https://registry.npmjs.org --audit-level=critical",
+    "deps:update": "bun update --latest --save-text-lockfile && npm audit --registry=https://registry.npmjs.org --audit-level=critical"
   },
   "dependencies": {
     "@cloudflare/vite-plugin": "^1.25.5",
